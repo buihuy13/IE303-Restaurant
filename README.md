@@ -2,6 +2,20 @@
 
 Nền tảng đặt món nhà hàng theo kiến trúc microservices, gồm backend Spring Boot đa dịch vụ, frontend Next.js, xác thực Keycloak, message broker RabbitMQ, cache Redis, cùng bộ quan sát Prometheus + Grafana + Zipkin.
 
+## Kiểm tra từng phần
+
+Đây là dự án nhóm. [Danh sách module Gradle](backend/settings.gradle.kts) gồm `Common` và các service Java. [Compose](docker-compose.yml) khai báo thêm frontend, cơ sở dữ liệu và công cụ vận hành. Có thể kiểm tra riêng cấu hình và frontend từ thư mục gốc.
+
+```bash
+docker compose -f docker-compose.yml config --services
+npm ci --prefix frontend
+npm run build --prefix frontend
+```
+
+Theo [CI](.github/workflows/ci.yml), backend dùng JDK 21. Trong `backend/`, chạy `./gradlew spotlessCheck` và `./gradlew assemble`. Các bước này không khởi động hệ thống.
+
+[Frontend](frontend/lib/config/publicRuntime.ts) mặc định dùng `http://localhost:8443/api` và `http://localhost:8443/auth`. Khi chạy gateway trực tiếp, cấu hình `NEXT_PUBLIC_API_URL` và `NEXT_PUBLIC_KEYCLOAK_BASE_URL` trong `frontend/.env.local` theo URL thực tế trước khi build. [Cấu hình mock](frontend/lib/config/mockRuntime.ts) đã tắt các cờ dữ liệu giả. Để thử đăng nhập và đặt món cần các dịch vụ tương ứng.
+
 ## 1. Tổng quan kiến trúc
 
 - Frontend: Next.js (App Router), React, TypeScript.
@@ -297,14 +311,14 @@ Bạn có thể mở nhiều terminal và chạy mỗi service ở một termina
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
-4. Dừng hạ tầng dev:
+4. Dừng hạ tầng dev và giữ volume. Lệnh `./docker.sh down` trong script có tùy chọn `-v` sẽ xóa volume của stack.
 
 ```bash
-./docker.sh down
+docker compose -f docker-compose.dev.yml down
 ```
 
 ### Cách B: Chạy full stack bằng Docker
@@ -318,10 +332,12 @@ docker compose up -d --build
 Dừng toàn bộ:
 
 ```bash
-docker compose down -v
+docker compose down
 ```
 
 ### Cách C: Test với local database (không Docker)
+
+Chỉ chạy trên database thử có thể tạo lại. Kiểm tra đích trước khi chạy vì `seed-local.sh` dùng `TRUNCATE ... RESTART IDENTITY CASCADE` trên `restaurant_read_model` và `product_read_model`.
 
 Xem hướng dẫn chi tiết tại [backend/seed-db/LOCAL-TESTING.md](backend/seed-db/LOCAL-TESTING.md)
 
@@ -384,8 +400,7 @@ Từ thư mục backend:
 Từ thư mục frontend:
 
 ```bash
-npm run lint
-npm run build
+# validate sinh kiểu Next.js, kiểm tra TypeScript, chạy ESLint và build
 npm run validate
 ```
 
