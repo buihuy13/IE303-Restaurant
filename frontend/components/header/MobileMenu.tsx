@@ -3,17 +3,18 @@
 import { useCartStore } from "@/stores/cartStore";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useClientTheme } from "@/components/providers/ClientThemeProvider";
-import { BookOpen, Menu, MessageCircle, Package, ShoppingCart, User, UtensilsCrossed, X } from "lucide-react";
+import { BookOpen, Menu, MessageCircle, Moon, Package, ShoppingCart, Sun, User, UtensilsCrossed, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 
 export default function MobileMenu() {
-    const { theme } = useClientTheme();
+    const { theme, toggleTheme } = useClientTheme();
     const [open, setOpen] = useState(false);
     const [mounted, setMounted] = useState(false);
     const [isLoggingOut, setIsLoggingOut] = useState(false);
+    const menuButtonRef = useRef<HTMLButtonElement>(null);
     const { isAuthenticated, user, logout, loading, loginWithKeycloak } = useAuthStore();
     const { items: cartItems } = useCartStore();
     const pathname = usePathname();
@@ -24,11 +25,18 @@ export default function MobileMenu() {
 
     const cartItemCount = cartItems.reduce((total, item) => total + item.quantity, 0);
 
+    const closeMenu = () => {
+        setOpen(false);
+        window.requestAnimationFrame(() => {
+            menuButtonRef.current?.focus();
+        });
+    };
+
     const handleLogout = async () => {
         if (isLoggingOut) return;
 
         setIsLoggingOut(true);
-        setOpen(false);
+        closeMenu();
         const loadingToast = toast.loading("Logging out...");
 
         try {
@@ -45,7 +53,7 @@ export default function MobileMenu() {
     };
 
     const handleSignIn = async () => {
-        setOpen(false);
+        closeMenu();
         try {
             await loginWithKeycloak({
                 redirectPath: "/",
@@ -90,6 +98,7 @@ export default function MobileMenu() {
 
                 {/* Hamburger Menu Button */}
                 <button
+                    ref={menuButtonRef}
                     className={`p-2 rounded-full transition-colors focus:outline-none ${
                         theme === "dark" ? "hover:bg-white/10" : "hover:bg-gray-50"
                     }`}
@@ -104,12 +113,14 @@ export default function MobileMenu() {
             {open && (
                 <div
                     className="fixed inset-0 bg-black/30 backdrop-blur-sm z-[99] lg:hidden"
-                    onClick={() => setOpen(false)}
+                    onClick={closeMenu}
                 />
             )}
 
             {/* Mobile Menu Sidebar */}
             <div
+                aria-hidden={!open}
+                inert={!open}
                 className={`fixed top-0 right-0 z-[100] h-dvh w-[min(88vw,20rem)] border-l shadow-2xl transition-transform duration-300 ease-in-out lg:hidden ${
                     theme === "dark"
                         ? "border-white/10 bg-slate-950 text-white supports-[backdrop-filter]:bg-slate-950/95 supports-[backdrop-filter]:backdrop-blur-xl"
@@ -120,7 +131,7 @@ export default function MobileMenu() {
                     <h2 className={`text-h5 font-roboto-serif ${theme === "dark" ? "text-white" : "text-brand-black"}`}>Menu</h2>
                     <button
                         className={`p-2 rounded-full transition-colors focus:outline-none ${theme === "dark" ? "hover:bg-white/10" : "hover:bg-gray-50"}`}
-                        onClick={() => setOpen(false)}
+                        onClick={closeMenu}
                         aria-label="Close menu"
                     >
                         <X className={`w-6 h-6 ${theme === "dark" ? "text-white" : "text-brand-black"}`} />
@@ -128,13 +139,27 @@ export default function MobileMenu() {
                 </div>
 
                 <nav className="flex flex-col p-4 space-y-1">
+                    <Link
+                        href="/blog"
+                        prefetch={true}
+                        onClick={closeMenu}
+                        className={`text-p2 font-manrope font-medium py-3 px-4 rounded-lg transition-colors flex items-center gap-2 ${
+                            theme === "dark"
+                                ? "text-white/88 hover:bg-white/10 hover:text-white"
+                                : "text-brand-black hover:bg-brand-yellowlight hover:text-brand-orange"
+                        }`}
+                    >
+                        <BookOpen className="w-5 h-5" />
+                        Blog
+                    </Link>
+
                     {/* Main actions - authenticated only */}
                     {mounted && isAuthenticated && user && (
                         <>
                             <Link
                                 href="/orders"
                                 prefetch={true}
-                                onClick={() => setOpen(false)}
+                                onClick={closeMenu}
                                 className={`text-p2 font-manrope font-medium py-3 px-4 rounded-lg transition-colors flex items-center gap-2 ${
                                     theme === "dark"
                                         ? "text-white/88 hover:bg-white/10 hover:text-white"
@@ -147,7 +172,7 @@ export default function MobileMenu() {
                             <Link
                                 href="/chat"
                                 prefetch={true}
-                                onClick={() => setOpen(false)}
+                                onClick={closeMenu}
                                 className={`text-p2 font-manrope font-medium py-3 px-4 rounded-lg transition-colors flex items-center gap-2 ${
                                     theme === "dark"
                                         ? "text-white/88 hover:bg-white/10 hover:text-white"
@@ -156,19 +181,6 @@ export default function MobileMenu() {
                             >
                                 <MessageCircle className="w-5 h-5" />
                                 Messages
-                            </Link>
-                            <Link
-                                href="/blog"
-                                prefetch={true}
-                                onClick={() => setOpen(false)}
-                                className={`text-p2 font-manrope font-medium py-3 px-4 rounded-lg transition-colors flex items-center gap-2 ${
-                                    theme === "dark"
-                                        ? "text-white/88 hover:bg-white/10 hover:text-white"
-                                        : "text-brand-black hover:bg-brand-yellowlight hover:text-brand-orange"
-                                }`}
-                            >
-                                <BookOpen className="w-5 h-5" />
-                                Blog
                             </Link>
                         </>
                     )}
@@ -191,7 +203,7 @@ export default function MobileMenu() {
                                 <Link
                                     href="/account"
                                     prefetch={true}
-                                    onClick={() => setOpen(false)}
+                                    onClick={closeMenu}
                                     className={`text-p2 font-manrope font-medium py-3 px-4 rounded-lg transition-colors block ${
                                         theme === "dark"
                                             ? "text-white/88 hover:bg-white/10 hover:text-white"
@@ -203,7 +215,7 @@ export default function MobileMenu() {
                                 <Link
                                     href="/account/addresses"
                                     prefetch={true}
-                                    onClick={() => setOpen(false)}
+                                    onClick={closeMenu}
                                     className={`text-p2 font-manrope font-medium py-3 px-4 rounded-lg transition-colors block ${
                                         theme === "dark"
                                             ? "text-white/88 hover:bg-white/10 hover:text-white"
@@ -212,11 +224,38 @@ export default function MobileMenu() {
                                 >
                                     Delivery addresses
                                 </Link>
+                                <button
+                                    type="button"
+                                    onClick={toggleTheme}
+                                    aria-pressed={theme === "dark"}
+                                    className={`flex w-full items-center justify-between rounded-lg px-4 py-3 text-left text-p2 font-medium font-manrope transition-colors ${
+                                        theme === "dark"
+                                            ? "text-white/88 hover:bg-white/10 hover:text-white"
+                                            : "text-brand-black hover:bg-brand-yellowlight hover:text-brand-orange"
+                                    }`}
+                                >
+                                    <span className="flex items-center gap-2">
+                                        {theme === "dark" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
+                                        Dark mode
+                                    </span>
+                                    <span
+                                        aria-hidden="true"
+                                        className={`relative h-5 w-9 rounded-full transition-colors ${
+                                            theme === "dark" ? "bg-brand-orange" : "bg-gray-300"
+                                        }`}
+                                    >
+                                        <span
+                                            className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
+                                                theme === "dark" ? "translate-x-[18px]" : "translate-x-0.5"
+                                            }`}
+                                        />
+                                    </span>
+                                </button>
                                 {user?.role === "ADMIN" && (
                                     <Link
                                         href="/admin"
                                         prefetch={true}
-                                        onClick={() => setOpen(false)}
+                                        onClick={closeMenu}
                                         className={`text-p2 font-manrope font-medium py-3 px-4 rounded-lg transition-colors block ${
                                             theme === "dark"
                                                 ? "text-white/88 hover:bg-white/10 hover:text-white"
@@ -230,7 +269,7 @@ export default function MobileMenu() {
                                     <Link
                                         href="/merchant"
                                         prefetch={true}
-                                        onClick={() => setOpen(false)}
+                                        onClick={closeMenu}
                                         className={`text-p2 font-manrope font-medium py-3 px-4 rounded-lg transition-colors block ${
                                             theme === "dark"
                                                 ? "text-white/88 hover:bg-white/10 hover:text-white"
@@ -270,7 +309,7 @@ export default function MobileMenu() {
                                 <Link
                                     href="/register"
                                     prefetch={true}
-                                    onClick={() => setOpen(false)}
+                                    onClick={closeMenu}
                                     className={`block text-center px-5 py-2.5 text-brand-white font-manrope text-p2 font-medium rounded-full transition-colors ${
                                         theme === "dark" ? "bg-brand-orange hover:bg-brand-orange/90" : "bg-brand-black hover:bg-brand-purpledark"
                                     }`}
